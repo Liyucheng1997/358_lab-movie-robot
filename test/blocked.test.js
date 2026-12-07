@@ -6,6 +6,7 @@ const douban = require('../src/douban');
 test('下架名单里的条目被识别，数字和字符串 ID 都算', () => {
   assert.ok(blocked.isBlocked('38230888'));
   assert.ok(blocked.isBlocked(38230888));
+  assert.ok(blocked.isBlocked('36617768'));
   assert.ok(!blocked.isBlocked('1292052'));
 });
 
