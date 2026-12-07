@@ -48,6 +48,10 @@ node scripts/ai-key.js remove   # 删除
 - 登录后按账号限流（换 IP 也一样）：播放页、搜索、播放源等每分钟 60 次；每个账号 24 小时内最多打开 150 部不同的影片（`PLAY_PER_DAY` 可调），超过返回 429 并在管理页标红。
 - 登录后的响应都是 `Cache-Control: private`，不会被 CDN 缓存后发给没登录的人；`Referrer-Policy: same-origin`，外站看不到来源页面地址。
 
+### 下架名单
+
+不想收录的豆瓣条目，把 ID 加到 `src/blocked.js` 的名单里再部署：详情页、播放源、弹幕和相关推荐返回 404，分类列表、榜单、搜索结果和推荐候选里也不再出现。
+
 ## 服务器实时版
 
 [movie.liyucheng.me](https://movie.liyucheng.me) 运行 Node.js 实时版，不使用快照，搜索和线路直接查询上游。

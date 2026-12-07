@@ -1,6 +1,7 @@
 // 豆瓣公开接口封装 + 内存缓存
 const { vendorIds } = require('./danmaku');
 const upstream = require('./upstream');
+const blocked = require('./blocked');
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 
@@ -96,7 +97,7 @@ function hotList(type, tag, page = 1, limit = PAGE_SIZE) {
     `&page_limit=${limit + 1}&page_start=${start}`;
   return cached(url, 30 * MIN, async () => {
     const data = await getJSON(url);
-    const subjects = data.subjects || [];
+    const subjects = blocked.filter(data.subjects || []);
     const items = subjects.slice(0, limit).map((s) => ({
       id: s.id,
       title: s.title,
@@ -128,7 +129,7 @@ function collection(id, count = 10) {
     return {
       updatedAt: (meta.updated_at || '').slice(0, 10),
       description: meta.description || '',
-      items: (data.subject_collection_items || []).map((it) => {
+      items: blocked.filter(data.subject_collection_items || []).map((it) => {
         // card_subtitle: "2026 / 奥地利 德国 / 剧情 / 导演 / 演员1 演员2"
         const parts = (it.card_subtitle || '').split(' / ');
         return {
@@ -150,6 +151,7 @@ function collection(id, count = 10) {
 // 影片详情：subject 接口电影、剧集通用；movie/tv 接口会被豆瓣按 IP 单独限流（subject_ip_rate_limit），只作后备
 function detail(id) {
   if (!/^\d+$/.test(id)) return Promise.reject(Object.assign(new Error('无效的影片 ID'), { notFound: true }));
+  if (blocked.isBlocked(id)) return Promise.reject(Object.assign(new Error('未找到该影片'), { notFound: true }));
   return cached(`detail:${id}`, 30 * MIN, async () => {
     let d;
     let failure;
@@ -207,7 +209,8 @@ function detail(id) {
 function related(id) {
   if (!/^\d+$/.test(id)) return Promise.reject(Object.assign(new Error('无效的影片 ID'), { notFound: true }));
   const url = `https://m.douban.com/rexxar/api/v2/subject/${id}/recommendations?count=20`;
-  return cached(url, 6 * 60 * MIN, () => getJSON(url, 'https://m.douban.com/'));
+  if (blocked.isBlocked(id)) return Promise.reject(Object.assign(new Error('未找到该影片'), { notFound: true }));
+  return cached(url, 6 * 60 * MIN, async () => blocked.filter(await getJSON(url, 'https://m.douban.com/')));
 }
 
 const SEARCH_PAGE_SIZE = 20;
@@ -220,7 +223,7 @@ function search(q, page = 1) {
     try {
       const data = await getJSON(url, 'https://m.douban.com/');
       const items = (data.items || [])
-        .filter((it) => it.target && /^\d+$/.test(it.target_id || it.target.id))
+        .filter((it) => it.target && /^\d+$/.test(it.target_id || it.target.id) && !blocked.isBlocked(it.target_id || it.target.id))
         .map((it) => {
           const t = it.target;
           return {
@@ -248,7 +251,7 @@ function suggest(q) {
   return cached(url, 30 * MIN, async () => {
     const data = await getJSON(url);
     return (Array.isArray(data) ? data : [])
-      .filter((s) => /^\d+$/.test(s.id))
+      .filter((s) => /^\d+$/.test(s.id) && !blocked.isBlocked(s.id))
       .map((s) => ({
         id: s.id,
         title: s.title,

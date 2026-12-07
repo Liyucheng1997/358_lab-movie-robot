@@ -12,6 +12,7 @@ const guard = require('./src/guard');
 const auth = require('./src/auth');
 const invites = require('./src/invites');
 const ai = require('./src/ai');
+const blocklist = require('./src/blocked');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -318,6 +319,13 @@ async function route(req, res) {
   if (pathname === '/api/ai/v1/messages') {
     if (!sameOrigin(req)) return json(res, 403, { error: 'forbidden' });
     return ai.proxy(req, res, user || 'local');
+  }
+
+  // 下架的条目：详情页、播放源、弹幕、相关推荐都当作不存在
+  const subjectMatch = pathname.match(/^\/(?:play|api\/(?:sources|danmaku|rec\/related))\/(\d+)$/);
+  if (subjectMatch && blocklist.isBlocked(subjectMatch[1])) {
+    if (pathname.startsWith('/api/')) return json(res, 404, { error: '未找到该影片', message: '未找到该影片', items: [], lines: [] });
+    return send(res, 404, views.errorPage(404, '未找到该影片'));
   }
 
   if (pathname === '/' || pathname === '/index.html') return home(res);
