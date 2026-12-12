@@ -49,7 +49,7 @@ test('首页搜索和 AI 推荐合成一个框；搜索页可以把关键词交�
   assert.match(views.searchPage(''), /class="ai-fallback" hidden/);
 });
 
-test('播放页带续播提示和 AI 陪看面板，影片资料传给陪看脚本', () => {
+test('播放页带续播提示和 AI 弹幕开关，没有单独的 AI 侧边栏，影片资料传给 AI 弹幕脚本', () => {
   const d = {
     id: '1292052', title: '肖申克的救赎', originalTitle: 'The Shawshank Redemption', aka: [], year: '1994', isTv: false,
     cover: 'https://img3.doubanio.com/p.jpg', trailers: [], vendors: [], intro: '希望让人自由。', rating: '9.7', ratingCount: '1',
@@ -58,12 +58,15 @@ test('播放页带续播提示和 AI 陪看面板，影片资料传给陪看脚�
   };
   const html = views.playPage(d);
   assert.ok(html.includes('id="resume-bar"'));
-  assert.ok(html.includes('id="companion"'));
+  assert.ok(html.includes('id="ai-dm-toggle"') && html.includes('id="ai-dm-status"'));
+  assert.ok(html.includes('id="dm-gear"') && html.includes('id="ai-dm-gear"'), '弹幕和 AI 弹幕各有自己的设置按钮');
+  assert.ok(html.includes('id="dm-panel"') && html.includes('id="ai-dm-panel"'), '各有自己的设置面板');
+  assert.ok(!html.includes('id="companion"') && !html.includes('companion.js'));
   assert.ok(html.includes('<dialog class="ai-dialog"'));
-  assert.match(html, /companion\.js\?v=\d+"><\/script>[\s\S]*initPlay\(/);
+  assert.match(html, /danmaku\.js\?v=\d+"><\/script><script src="\/resources\/ai-danmaku-core\.js\?v=\d+"><\/script><script src="\/resources\/ai-danmaku\.js\?v=\d+"><\/script>[\s\S]*initPlay\(/);
   assert.ok(html.includes('"originalTitle":"The Shawshank Redemption"'));
   const page = staticHTML(html, '2026-11-07');
-  assert.ok(page.includes(`src="${base}resources/companion.js?v=4"`));
+  assert.ok(page.includes(`src="${base}resources/ai-danmaku.js?v=1"`));
 });
 
 test('电视直播页：导航有入口，静态版播放列表和数据走仓库子目录', () => {

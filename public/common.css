@@ -589,6 +589,60 @@ a.ai-pick:hover, a.ai-pick:focus { color: var(--text); background: var(--panel);
 .dm-colors { display: flex; flex-wrap: wrap; gap: 8px; }
 .dm-color { width: 24px; height: 24px; border: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line-strong); }
 .dm-color[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--line-strong), 0 0 0 2px var(--panel), 0 0 0 4px var(--primary); }
+/* AI 弹幕：有自己的图层（.ai-dm-stage）。几位 AI 观众发的弹幕带一层半透明底，前面是角色名的小标签（颜色区分角色） */
+.dm-item.dm-ai { padding: 0 .55em 0 .2em; border-radius: 99px; background: rgba(0, 0, 0, .34); }
+.dm-who {
+  display: inline-block; margin-right: .45em; padding: 0 .5em; border-radius: 99px; color: #111; font-size: .72em; font-weight: 700;
+  line-height: 1.5; vertical-align: .12em; text-shadow: none;
+}
+.dm-no-who .dm-who { display: none; }
+/* AI 弹幕可以点：鼠标停上去停住并高亮，点开后旁边出现回复框 */
+.ai-dm-stage .dm-item.dm-ai { pointer-events: auto; cursor: pointer; transition: background .15s, box-shadow .15s; }
+.dm-item.dm-ai.dm-reply { box-shadow: 0 0 0 1.5px currentColor; }
+.dm-item.dm-ai.dm-mine { box-shadow: 0 0 0 1.5px var(--primary); }
+.dm-item.dm-ai.is-held { z-index: 1; background: rgba(0, 0, 0, .62); box-shadow: 0 0 0 2px currentColor; }
+.ai-dm-reply {
+  position: absolute; z-index: 3; display: flex; align-items: center; gap: 8px; width: min(380px, calc(100% - 24px)); height: 42px;
+  padding: 0 5px 0 14px; border-radius: 99px; background: rgba(28, 28, 30, .88); color: #fff; box-shadow: 0 8px 28px rgba(0, 0, 0, .4);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); animation: ai-in .18s var(--ease-out) both;
+}
+.ai-dm-reply[hidden] { display: none; }
+.ai-dm-reply-to { flex: none; max-width: 38%; overflow: hidden; color: rgba(255, 255, 255, .7); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+.ai-dm-reply input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: #fff; font-size: 14px; }
+.ai-dm-reply input::placeholder { color: rgba(255, 255, 255, .45); }
+@media (max-width: 767px) { .ai-dm-reply input { font-size: 16px; } }
+.dm-no-who .dm-item.dm-ai { padding-left: .55em; }
+.dm-ai-switch { font-size: 13px; letter-spacing: -.02em; }
+.dm-ai-switch:not(.active)::after { content: none; }
+.dm-ai-switch.is-busy { animation: ai-pulse .9s ease-in-out infinite alternate; }
+.ai-dm-status { margin-top: 2px; color: var(--primary); }
+.ai-dm-status[hidden] { display: none; }
+/* 播放器右上角的 AI 弹幕开关（全屏时也能用） */
+.dm-ai-btn {
+  position: absolute; top: 12px; right: 56px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; height: 36px;
+  padding: 0 12px 0 10px; border: 0; border-radius: 99px; background: rgba(0, 0, 0, .45); color: #fff; font-size: 13px; font-weight: 600;
+  opacity: 0; transition: opacity .2s, background .15s;
+}
+.player-wrap:hover .dm-ai-btn, .dm-ai-btn:focus-visible { opacity: 1; }
+.dm-ai-btn:hover { background: rgba(0, 0, 0, .65); }
+.dm-ai-btn.is-on { background: var(--primary); }
+@media (hover: none) { .dm-ai-btn { opacity: .8; } }
+/* 弹幕和 AI 弹幕是两个独立的功能：各自一组「开关 + 设置」按钮，各自一块设置面板 */
+.dm-group { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 99px; background: var(--panel); box-shadow: var(--shadow-card); }
+.dm-group .round-btn { width: 36px; height: 36px; background: none; box-shadow: none; }
+#ai-dm-panel .dm-hint { margin-bottom: 6px; line-height: 1.5; }
+.dm-seg-tight button { padding: 0 11px; }
+.dm-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0; }
+.dm-chips button {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 0; border-radius: 99px;
+  background: var(--fill); color: var(--text-2); font-size: 12px; font-weight: 500; white-space: nowrap;
+  transition: background .15s, color .15s, transform .15s;
+}
+.dm-chips button:hover { background: var(--fill-hover); color: var(--text); }
+.dm-chips button:active { transform: scale(.96); }
+.dm-chips button[aria-pressed='true'] { background: var(--primary-soft); color: var(--primary); }
+.dm-chip-dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18); }
+.ai-dm-key { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; }
 @media (max-width: 767px) {
   .dm-bar { gap: 8px; }
   .dm-panel { padding: 12px 16px 16px; }
@@ -615,27 +669,10 @@ a.ai-pick:hover, a.ai-pick:focus { color: var(--text); background: var(--panel);
 .resume-close { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-3); }
 .resume-close:hover { background: var(--hover); color: var(--text); }
 
-/* ---------- AI 陪看 ---------- */
-/* 宽屏：播放器右侧的聊天栏，高度跟播放器一列对齐；收起后播放器占满整行 */
+/* ---------- 播放区域 ---------- */
 .watch-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .watch-main { min-width: 0; }
-.companion { position: relative; display: none; min-height: 420px; }
-.cmp-inner {
-  position: absolute; inset: 8px 0 0; display: flex; flex-direction: column; overflow: hidden;
-  border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--shadow-card);
-}
-@media (min-width: 992px) {
-  .watch-row:not(.cmp-off) { grid-template-columns: minmax(0, 1fr) 320px; }
-  .watch-row:not(.cmp-off) .companion { display: block; }
-  /* 打开 AI 陪看时播放页放宽（最宽 1560px），播放器在大屏上保持和收起时差不多大 */
-  .cmp-wide .play-main.container { width: auto; max-width: 1560px; padding-left: 24px; padding-right: 24px; }
-}
-@media (min-width: 1400px) { .watch-row:not(.cmp-off) { grid-template-columns: minmax(0, 1fr) 360px; } }
-.cmp-head { display: flex; align-items: center; gap: 10px; padding: 14px 12px 12px 16px; border-bottom: 1px solid var(--line); }
-.cmp-avatar { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); }
-.cmp-head-text { flex: 1; min-width: 0; }
-.cmp-title { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3; }
-.cmp-sub { margin: 1px 0 0; overflow: hidden; color: var(--text-3); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
+/* 圆形图标按钮（AI 推荐面板的收起按钮等） */
 .cmp-icon-btn {
   position: relative; display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: 0;
   border-radius: 50%; background: none; color: var(--text-2); transition: background .15s, color .15s, transform .15s;
@@ -643,127 +680,15 @@ a.ai-pick:hover, a.ai-pick:focus { color: var(--text); background: var(--panel);
 .cmp-icon-btn:hover { background: var(--hover); color: var(--text); }
 .cmp-icon-btn:active { transform: scale(.92); }
 .cmp-icon-btn[aria-expanded='true'] { color: var(--primary); }
-.cmp-key .ai-key-dot { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; }
-.has-key .cmp-key .ai-key-dot { background: var(--success); }
-.cmp-settings {
-  position: absolute; left: 0; right: 0; top: 64px; z-index: 3; max-height: calc(100% - 140px); overflow-y: auto;
-  padding: 4px 16px 14px; border-bottom: 1px solid var(--line); background: var(--panel-2); box-shadow: 0 12px 24px rgba(0, 0, 0, .12);
-}
-.cmp-settings[hidden] { display: none; }
-.cmp-row { padding: 10px 0 2px; }
-.cmp-label { display: block; margin-bottom: 6px; color: var(--text-3); font-size: 12px; font-weight: 600; }
-.cmp-hint { margin: 6px 0 0; color: var(--text-3); font-size: 12px; line-height: 1.5; }
-.cmp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.cmp-chips button, .cmp-quick button {
-  height: 28px; padding: 0 11px; border: 0; border-radius: 99px; background: var(--fill); color: var(--text-2);
-  font-size: 12px; font-weight: 500; white-space: nowrap; transition: background .15s, color .15s, transform .15s;
-}
-.cmp-chips button:hover, .cmp-quick button:hover { background: var(--fill-hover); color: var(--text); }
-.cmp-chips button:active, .cmp-quick button:active { transform: scale(.96); }
-.cmp-chips button[aria-pressed='true'] { background: var(--primary-soft); color: var(--primary); }
-.cmp-settings .dm-seg button { padding: 0 10px; }
-.cmp-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding-top: 12px; }
-.cmp-actions .pill-btn { margin-left: -10px; }
-.cmp-log { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 14px 6px; overscroll-behavior: contain; }
-.cmp-msg { display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 12px; animation: ai-in .3s var(--ease-out) both; }
-.cmp-user { align-items: flex-end; }
-.cmp-tag { margin: 0 6px 3px; color: var(--text-4); font-size: 11px; font-variant-numeric: tabular-nums; }
-.cmp-bubble {
-  max-width: 92%; padding: 9px 13px; border-radius: 18px 18px 18px 6px; background: var(--panel-2); color: var(--text);
-  font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere;
-}
-.cmp-user .cmp-bubble { border-radius: 18px 18px 6px 18px; background: var(--primary); color: #fff; }
-.cmp-hello .cmp-bubble { color: var(--text-2); font-size: 13px; }
-.cmp-error .cmp-bubble { background: var(--danger-bg); color: var(--danger); }
-.is-typing .cmp-bubble { min-width: 52px; min-height: 38px; }
-.is-typing .cmp-bubble::after { content: '\00B7\00B7\00B7'; color: var(--text-3); letter-spacing: 2px; animation: ai-pulse .7s ease-in-out infinite alternate; }
-.cmp-quick { display: flex; gap: 6px; margin: 0; padding: 4px 14px 8px; overflow-x: auto; scrollbar-width: none; }
-.cmp-quick::-webkit-scrollbar { display: none; }
-.cmp-quick > li { flex: none; }
-.cmp-form {
-  display: flex; align-items: flex-end; gap: 8px; margin: 0 12px 12px; padding: 6px 6px 6px 14px; border-radius: 20px;
-  background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow .2s, background .2s;
-}
-.cmp-form:focus-within { background: var(--panel); box-shadow: inset 0 0 0 1px var(--primary), 0 0 0 4px var(--primary-ring); }
-.cmp-input {
-  flex: 1; min-width: 0; max-height: 120px; padding: 5px 0; border: 0; outline: 0; resize: none; background: transparent;
-  color: var(--text); font-size: 14px; line-height: 1.5; field-sizing: content;
-}
-.cmp-input::placeholder { color: var(--text-3); }
-.cmp-form .cmp-shot { width: 30px; height: 30px; margin: 0 0 1px -8px; color: var(--text-3); }
-.cmp-form .cmp-shot:hover { color: var(--primary); }
-.cmp-attach { display: flex; align-items: center; gap: 10px; margin: 0 12px 8px; padding: 6px 6px 6px 6px; border-radius: 14px; background: var(--panel-2); color: var(--text-2); font-size: 12px; }
-.cmp-attach[hidden] { display: none; }
-.cmp-attach img { width: 64px; height: 36px; flex: none; border-radius: 6px; object-fit: cover; background: #000; }
-.cmp-attach span { flex: 1; min-width: 0; }
-.cmp-attach .cmp-icon-btn { width: 26px; height: 26px; font-size: 16px; }
-.cmp-thumb { display: block; width: 180px; max-width: 80%; margin: 0 0 4px; border-radius: 12px; background: #000; aspect-ratio: 16 / 9; object-fit: cover; }
-.cmp-send {
-  display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
-  background: var(--primary); color: #fff; transition: background .15s, transform .15s;
-}
-.cmp-send:active { transform: scale(.92); }
-.companion.is-busy .cmp-send { background: var(--fill); color: var(--text); }
-.companion.is-busy .cmp-send .ico { display: none; }
-.companion.is-busy .cmp-send::after { content: ''; width: 10px; height: 10px; border-radius: 2px; background: currentColor; }
-.cmp-fab {
-  position: fixed; right: 20px; bottom: 24px; z-index: 1020; display: inline-flex; align-items: center; gap: 6px; height: 44px;
-  padding: 0 18px 0 14px; border: 0; border-radius: 99px; background: var(--primary); color: #fff; font-size: 14px; font-weight: 600;
-  box-shadow: 0 6px 20px rgba(0, 113, 227, .35); transition: transform .2s var(--spring), background .15s;
-}
-.cmp-fab:hover { background: var(--primary-hover); }
-.cmp-fab:active { transform: scale(.94); }
-.cmp-fab[hidden] { display: none; }
-.cmp-fab.has-new::after { content: ''; position: absolute; top: 6px; right: 8px; width: 9px; height: 9px; border: 2px solid var(--primary); border-radius: 50%; background: #ff453a; }
-/* 播放器上的 AI 气泡（全屏或面板收起时） */
-.cmp-toast {
-  position: absolute; top: 58px; right: 14px; z-index: 3; max-width: min(420px, 70%); padding: 10px 14px; border-radius: 14px;
-  background: rgba(0, 0, 0, .68); color: #fff; font-size: 14px; line-height: 1.55; pointer-events: none;
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); opacity: 0; transform: translateY(-6px); transition: opacity .3s, transform .3s var(--ease-out);
-}
-.cmp-toast b { display: block; margin-bottom: 2px; color: rgba(255, 255, 255, .7); font-size: 11px; font-weight: 600; }
-.cmp-toast.is-on { opacity: 1; transform: none; }
-.cmp-player-btn {
-  position: absolute; top: 12px; right: 56px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; height: 36px;
-  padding: 0 12px 0 10px; border: 0; border-radius: 99px; background: rgba(0, 0, 0, .45); color: #fff; font-size: 13px; font-weight: 600;
-  opacity: 0; transition: opacity .2s, background .15s;
-}
-.player-wrap:hover .cmp-player-btn, .cmp-player-btn:focus-visible { opacity: 1; }
-.cmp-player-btn:hover { background: rgba(0, 0, 0, .65); }
-.cmp-player-btn.is-on { background: var(--primary); }
-@media (hover: none) { .cmp-player-btn { opacity: .8; } }
 
-/* 全屏：播放器和 AI 陪看一起全屏，AI 栏在右侧（窄屏仍是底部抽屉），统一用深色 */
-.watch-row:fullscreen {
-  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0; padding: 0; background: #000; color: var(--text);
-  --bg: #000000; --panel: #1c1c1e; --panel-2: #2c2c2e; --fill: #2c2c2e; --fill-hover: #3a3a3c;
-  --text: #f5f5f7; --text-2: #a1a1a6; --text-3: #8e8e93; --text-4: #636366; --line: rgba(255, 255, 255, .1);
-  --hover: rgba(255, 255, 255, .06); --primary: #0a84ff; --primary-hover: #409cff; --primary-soft: rgba(10, 132, 255, .16);
-  --primary-ring: rgba(10, 132, 255, .25); --danger: #ff453a; --danger-bg: rgba(255, 69, 58, .14);
-  --shadow-card: none; --seg-on: #636366; --shadow-seg: 0 1px 3px rgba(0, 0, 0, .5); color-scheme: dark;
-}
+/* 全屏：播放器所在的整行一起全屏，只留播放器 */
+.watch-row:fullscreen { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0; padding: 0; background: #000; }
 .watch-row:fullscreen .watch-main { display: flex; height: 100%; min-height: 0; }
 .watch-row:fullscreen .watch-main > :not(.player-wrap) { display: none !important; }
 .watch-row:fullscreen .player-wrap { flex: 1; height: 100%; margin: 0; border-radius: 0; aspect-ratio: auto; box-shadow: none; }
 .watch-row:fullscreen .dm-stage { bottom: 64px; }
-.watch-row:fullscreen .cmp-toast, .player-wrap:fullscreen .cmp-toast { top: 76px; right: 24px; font-size: 17px; }
-.watch-row:fullscreen .cmp-player-btn { top: 24px; right: 72px; }
+.watch-row:fullscreen .dm-ai-btn { top: 24px; right: 72px; }
 .watch-row:fullscreen .dm-fullscreen { top: 24px; right: 24px; }
-@media (min-width: 992px) {
-  .watch-row:fullscreen:not(.cmp-off) { grid-template-columns: minmax(0, 1fr) 360px; }
-  .watch-row:fullscreen .cmp-inner { inset: 0; border-radius: 0; border-left: 1px solid var(--line); }
-}
-/* 窄屏：底部抽屉 */
-@media (max-width: 991px) {
-  .companion {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 1040; display: block; min-height: 0; height: min(62vh, 620px);
-    transform: translateY(105%); visibility: hidden; transition: transform .3s var(--ease-out), visibility .3s;
-  }
-  .companion.is-open { transform: none; visibility: visible; }
-  .cmp-inner { inset: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -8px 32px rgba(0, 0, 0, .18); padding-bottom: env(safe-area-inset-bottom); }
-  .cmp-fab { right: 16px; bottom: calc(72px + env(safe-area-inset-bottom)); }
-  .cmp-input { font-size: 16px; }
-}
 
 /* ---------- 电视直播 ---------- */
 .tv-wrap { background: #000; }

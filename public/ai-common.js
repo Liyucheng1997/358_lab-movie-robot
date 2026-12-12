@@ -1,4 +1,4 @@
-// AI 选片和 AI 陪看共用：API Key、Key 弹窗、按需加载 SDK、错误提示。
+// AI 选片、AI 弹幕和字幕翻译共用：API Key、Key 弹窗、按需加载 SDK、错误提示。
 // 本站自带 AI 时（页面里有 window.AI_SERVER）请求发到本站 /api/ai，由服务器带上站长的 Key 转发；
 // 访客填了自己的 Key（只存在本机 localStorage）就改为从浏览器直接调用 Anthropic。
 export const MODEL = 'claude-opus-5-5';

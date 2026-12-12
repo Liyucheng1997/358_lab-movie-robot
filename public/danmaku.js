@@ -1,6 +1,8 @@
 (function () {
   // 弹幕：按 5 分钟分段向服务端取「外部平台 + 本站」弹幕，跟随视频时间显示在播放器上方。
   // 静态版没有服务端，只显示和保存本机发送的弹幕。
+  // AI 弹幕（public/ai-danmaku.js）是另一个独立的功能，有自己的开关、设置和图层；
+  // 这里只通过 window.danmakuHost 把已加载的弹幕借给它当上下文，并靠 window.dmLanes 互相避让。
   var SEG = 300;
   var SETTINGS_KEY = 'danmaku_settings_v1';
   var LOCAL_KEY = 'danmaku_local_v1';
@@ -11,6 +13,27 @@
   // 选项用数组保证顺序（对象里像数字的键会被排到前面）
   var AREAS = [['0.25', '1/4'], ['0.5', '半屏'], ['0.75', '3/4'], ['1', '满屏']];
   var DEFAULTS = { on: true, opacity: 0.9, size: 'm', speed: 'normal', area: '0.75', offset: 0, off: {}, color: 'ffffff', mode: 0 };
+
+  // 屏幕上的弹幕占着哪几行（像素范围，到视频的第几秒为止）。
+  // 弹幕和 AI 弹幕各画各的图层、字号和速度都可以不同，靠这张表避开对方正占着的行，不叠在一起
+  var lanes = window.dmLanes || (window.dmLanes = {
+    list: [],
+    busy: function (layer, y0, y1, t) {
+      return this.list.some(function (e) { return e.layer !== layer && e.exit > t && e.y0 < y1 && e.y1 > y0; });
+    },
+    add: function (layer, y0, y1, exit, t) {
+      this.list = this.list.filter(function (e) { return e.exit > t; });
+      var entry = { layer: layer, y0: y0, y1: y1, exit: exit };
+      this.list.push(entry);
+      return entry;
+    },
+    remove: function (entry) {
+      this.list = this.list.filter(function (e) { return e !== entry; });
+    },
+    clear: function (layer) {
+      this.list = this.list.filter(function (e) { return e.layer !== layer; });
+    },
+  });
 
   function readJSON(key, fallback) {
     try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
@@ -49,6 +72,7 @@
     var tracks = { scroll: [], top: [], bottom: [] };
     var generation = 0;
     var raf = 0;
+    var ownListeners = []; // 用户自己发弹幕后通知 AI 弹幕（AI 观众会接话）
 
     function save() { writeJSON(SETTINGS_KEY, settings); }
     function status(text) { statusEl.textContent = text; }
@@ -65,16 +89,18 @@
       ptr = lowerBound(lastT);
     }
 
-    // AI 陪看用：取某个时间点前后已加载的弹幕文字（去重，按时间先后）
-    window.danmakuNear = function (t, before, after) {
+    // AI 弹幕用：取一段时间里已加载的真人弹幕（去重，按时间先后），用来判断此刻的剧情
+    function near(from, to) {
       if (!ctx) return [];
       var out = [], seen = {};
-      for (var i = lowerBound(t - before); i < items.length && items[i].at <= t + after; i++) {
+      for (var i = lowerBound(from); i < items.length && items[i].at <= to; i++) {
         var text = String(items[i].text || '').trim();
-        if (text && !seen[text]) { seen[text] = 1; out.push(text); }
+        if (!text || seen[text]) continue;
+        seen[text] = 1;
+        out.push({ at: items[i].at, text: text });
       }
       return out;
-    };
+    }
 
     function summary() {
       if (!ctx) return;
@@ -142,6 +168,7 @@
       live.clear();
       stage.replaceChildren();
       tracks = { scroll: [], top: [], bottom: [] };
+      lanes.clear('danmaku');
     }
 
     function reset(t) {
@@ -152,9 +179,10 @@
 
     function lineHeight() { return Math.round(Math.max(16, Math.min(30, stage.clientWidth / 30)) * SIZES[settings.size] * 1.35); }
 
-    // 找一条空闲轨道；都占满时丢掉这条，避免弹幕叠在一起
-    function freeTrack(list, count, t) {
-      for (var i = 0; i < count; i++) if (!(list[i] > t)) return i;
+    // 找一条空闲轨道（AI 弹幕正占着的行也算忙）；都占满时丢掉这条，避免弹幕叠在一起
+    // top(i) 给出第 i 条轨道顶边的像素位置
+    function freeTrack(list, count, t, top, lh) {
+      for (var i = 0; i < count; i++) if (!(list[i] > t) && !lanes.busy('danmaku', top(i), top(i) + lh, t)) return i;
       return -1;
     }
 
@@ -172,7 +200,7 @@
       if (d.color === '000000') el.classList.add('dm-dark');
 
       if (d.mode === 0) {
-        var row = freeTrack(tracks.scroll, rows, t);
+        var row = freeTrack(tracks.scroll, rows, t, function (i) { return i * lh; }, lh);
         if (row < 0 && !own) return;
         if (row < 0) row = 0;
         el.style.top = row * lh + 'px';
@@ -180,6 +208,7 @@
         var w = el.offsetWidth;
         var speed = width / SPEEDS[settings.speed]; // 所有滚动弹幕同速，不会互相追尾
         tracks.scroll[row] = t + (w + 24) / speed;
+        lanes.add('danmaku', row * lh, (row + 1) * lh, t + (width + w) / speed, t);
         var anim = el.animate(
           [{ transform: 'translateX(' + width + 'px)' }, { transform: 'translateX(' + -w + 'px)' }],
           { duration: (width + w) / speed * 1000, easing: 'linear' }
@@ -190,10 +219,12 @@
         anim.onfinish = function () { live.delete(anim); el.remove(); };
       } else {
         var list = d.mode === 1 ? tracks.top : tracks.bottom;
-        var slot = freeTrack(list, Math.max(1, Math.floor(rows / 2)), t);
+        var topOf = d.mode === 1 ? function (i) { return i * lh; } : function (i) { return height - (i + 1) * lh; };
+        var slot = freeTrack(list, Math.max(1, Math.floor(rows / 2)), t, topOf, lh);
         if (slot < 0 && !own) return;
         if (slot < 0) slot = 0;
         list[slot] = t + 4;
+        lanes.add('danmaku', topOf(slot), topOf(slot) + lh, t + 4, t);
         el.classList.add('dm-fixed');
         el.style[d.mode === 1 ? 'top' : 'bottom'] = slot * lh + 'px';
         stage.appendChild(el);
@@ -231,7 +262,7 @@
     video.addEventListener('emptied', function () { clearScreen(); });
 
     // 原生控件的全屏只放大 <video>，弹幕层会被挡住；支持元素全屏的浏览器改为让外层容器全屏。
-    // 全屏的是「播放器 + AI 陪看」整行，全屏时也能打开 AI 陪看。
+    // 全屏的是播放器所在的整行（#watch-row）。
     // iPhone 不支持元素全屏，保留系统全屏（不显示弹幕）。
     var fsTarget = document.getElementById('watch-row') || wrap;
     if (fsTarget.requestFullscreen) {
@@ -293,6 +324,7 @@
         if (!settings.on) { settings.on = true; save(); syncToggle(); }
         show(d, video.currentTime, true);
         summary();
+        ownListeners.forEach(function (fn) { fn({ t: t, text: text }); });
       }
       if (staticMode) {
         var all = readJSON(LOCAL_KEY, {});
@@ -453,5 +485,12 @@
     build();
     syncToggle();
     status('选择播放线路后显示弹幕。');
+
+    // ---------- 给 AI 弹幕用的接口 ----------
+    // AI 弹幕不依赖这里的开关和设置：只读已加载的弹幕当上下文，用户发弹幕后收到通知
+    window.danmakuHost = {
+      near: near,
+      onOwn: function (fn) { ownListeners.push(fn); },
+    };
   };
 })();

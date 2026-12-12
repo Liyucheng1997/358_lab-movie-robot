@@ -12,11 +12,11 @@ const UPSTREAM = process.env.AI_UPSTREAM || 'https://api.anthropic.com';
 const DAY = 24 * 60 * MIN;
 const num = (name, fallback) => (Number(process.env[name]) >= 0 && process.env[name] !== undefined && process.env[name] !== '' ? Number(process.env[name]) : fallback);
 
-// 只转发网站自己用到的模型：chat = AI 选片 / AI 陪看，translate = 直播字幕翻译（小模型，调用很密）
+// 只转发网站自己用到的模型：chat = AI 选片 / AI 弹幕（看片时每两分钟一次），translate = 直播字幕翻译（小模型，调用很密）
 const MODELS = { 'claude-opus-5-5': 'chat', 'claude-haiku-5-5': 'translate' };
 const MAX_TOKENS = { chat: 16000, translate: 1000 };
 const LIMITS = {
-  chat: { perUser: num('AI_PER_DAY', 60), global: num('AI_GLOBAL_PER_DAY', 1500) },
+  chat: { perUser: num('AI_PER_DAY', 300), global: num('AI_GLOBAL_PER_DAY', 1500) },
   translate: { perUser: num('AI_TRANSLATE_PER_DAY', 1500), global: num('AI_TRANSLATE_GLOBAL_PER_DAY', 20000) },
 };
 const BODY_LIMIT = 1024 * 1024; // 和 nginx 默认的请求体上限一致，够带两张截图

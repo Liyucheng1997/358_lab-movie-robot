@@ -108,9 +108,9 @@
     // 保留上次的线路和进度，只更新影片信息和时间
     window.WatchHistory.update(record.id, { title: record.title, cover: record.cover, year: record.year });
 
-    // 弹幕、AI 陪看先初始化，才能收到线路自动选中时的选集事件
+    // 弹幕、AI 弹幕先初始化，才能收到线路自动选中时的选集事件
     if (window.initDanmaku) window.initDanmaku(record);
-    if (window.initCompanion) window.initCompanion(record);
+    if (window.initAiDanmaku) window.initAiDanmaku(record);
     if (window.initSources) window.initSources(record);
   };
 

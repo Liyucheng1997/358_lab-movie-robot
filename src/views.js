@@ -132,14 +132,14 @@ function layout({ title, body, active, isIndex = false, description = '', script
   <link rel="icon" href="/resources/logo.svg">
   ${THEME_SCRIPT}${ai.enabled() ? '<script>window.AI_SERVER=true</script>' : ''}
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.4.1/css/bootstrap.min.css">
-  <link rel="stylesheet" href="/resources/common.css?v=20">
+  <link rel="stylesheet" href="/resources/common.css?v=21">
 </head>
 <body>
 ${topbar(active, isIndex)}
 ${isIndex ? hero() : ''}
 ${body}
 ${bottomNav(active)}
-<script src="/resources/common.js?v=9"></script>
+<script src="/resources/common.js?v=10"></script>
 ${scripts}
 </body>
 </html>`;
@@ -211,14 +211,14 @@ function aiPanel() {
 ${keyDialog()}`;
 }
 
-// API Key 弹窗：AI 选片和 AI 陪看共用，逻辑在 public/ai-common.js
+// API Key 弹窗：AI 选片和 AI 弹幕共用，逻辑在 public/ai-common.js
 function keyDialog() {
   return `
 <dialog class="ai-dialog" aria-labelledby="ai-dialog-title">
   <form method="dialog" class="ai-dialog-body">
     <div class="ai-dialog-icon">${icon('key', 22)}</div>
     <h2 class="ai-dialog-title" id="ai-dialog-title">设置 Claude API Key</h2>
-    <p class="ai-dialog-desc">${ai.enabled() ? '本站已自带 AI，不填 Key 也能用（每天有次数上限）。想不受次数限制，可以填自己的 Key：填了以后' : ''}AI 选片、AI 陪看和字幕翻译从你的浏览器直接调用 Anthropic API，费用计入你自己的账号。Key 只保存在当前浏览器，不会发送到本站服务器。</p>
+    <p class="ai-dialog-desc">${ai.enabled() ? '本站已自带 AI，不填 Key 也能用（每天有次数上限）。想不受次数限制，可以填自己的 Key：填了以后' : ''}AI 选片、AI 弹幕和字幕翻译从你的浏览器直接调用 Anthropic API，费用计入你自己的账号。Key 只保存在当前浏览器，不会发送到本站服务器。</p>
     <input class="ai-key-input" type="password" name="key" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" aria-label="Claude API Key">
     <p class="ai-dialog-hint"><a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">在 Anthropic Console 创建 Key</a><span class="ai-dialog-error" role="alert"></span></p>
     <div class="ai-dialog-actions">
@@ -423,32 +423,6 @@ function searchPage(q, result = { items: [], total: 0, hasNext: false }, error =
   });
 }
 
-// AI 陪看：播放器右侧的聊天栏（窄屏为底部抽屉），逻辑在 public/companion.js
-function companionPanel() {
-  return `
-<aside class="companion" id="companion" aria-labelledby="cmp-title">
-  <div class="cmp-inner">
-    <div class="cmp-head">
-      <span class="cmp-avatar" aria-hidden="true">${icon('sparkles', 16)}</span>
-      <div class="cmp-head-text"><h2 class="cmp-title" id="cmp-title">AI 陪看</h2><p class="cmp-sub"></p></div>
-      <button type="button" class="cmp-icon-btn cmp-key" aria-haspopup="dialog" title="设置 API Key">${icon('key', 16)}<span class="ai-key-dot" aria-hidden="true"></span></button>
-      <button type="button" class="cmp-icon-btn cmp-gear" aria-expanded="false" aria-controls="cmp-settings" title="陪看风格">${icon('sliders', 16)}</button>
-      <button type="button" class="cmp-icon-btn cmp-close" title="收起">${icon('close', 16)}</button>
-    </div>
-    <div class="cmp-settings" id="cmp-settings" hidden></div>
-    <div class="cmp-log" role="log" aria-live="polite"></div>
-    <ul class="cmp-quick"></ul>
-    <form class="cmp-form" autocomplete="off">
-      <button type="button" class="cmp-icon-btn cmp-shot" title="附上当前画面" aria-label="附上当前画面">${icon('camera', 17)}</button>
-      <textarea class="cmp-input" rows="1" maxlength="400" enterkeyhint="send" placeholder="问点什么，或者一起吐槽…" aria-label="和 AI 聊这部片"></textarea>
-      <button type="submit" class="cmp-send" aria-label="发送">${icon('send', 16)}</button>
-    </form>
-  </div>
-</aside>
-<button type="button" class="cmp-fab" id="cmp-fab" aria-controls="companion" hidden>${icon('chat', 20)}<span>AI 陪看</span></button>
-${keyDialog()}`;
-}
-
 function playPage(d) {
   const trailers = d.trailers;
   const first = trailers[0];
@@ -498,15 +472,23 @@ function playPage(d) {
   <div class="watch-main">
   <div class="embed-responsive embed-responsive-16by9 player-wrap">${player}</div>
   <div class="dm-bar" id="dm-bar">
-    <button type="button" class="dm-switch active" id="dm-toggle" aria-pressed="true" title="弹幕开关">弹</button>
+    <div class="dm-group" role="group" aria-label="弹幕">
+      <button type="button" class="dm-switch active" id="dm-toggle" aria-pressed="true" title="弹幕开关">弹</button>
+      <button type="button" class="round-btn dm-gear" id="dm-gear" aria-expanded="false" aria-controls="dm-panel" title="弹幕设置" aria-label="弹幕设置">${icon('sliders', 17)}</button>
+    </div>
     <form class="dm-form" id="dm-form" autocomplete="off">
       <input id="dm-input" class="dm-input" maxlength="50" enterkeyhint="send" placeholder="发个友善的弹幕见证当下" aria-label="弹幕内容">
       <button type="submit" class="pill-btn pill-btn-sm pill-btn-primary">发送</button>
     </form>
-    <button type="button" class="round-btn dm-gear" id="dm-gear" aria-expanded="false" aria-controls="dm-panel" title="弹幕设置">${icon('sliders', 17)}</button>
+    <div class="dm-group" role="group" aria-label="AI 弹幕">
+      <button type="button" class="dm-switch dm-ai-switch" id="ai-dm-toggle" aria-pressed="false" title="打开 AI 弹幕">AI</button>
+      <button type="button" class="round-btn dm-gear" id="ai-dm-gear" aria-expanded="false" aria-controls="ai-dm-panel" title="AI 弹幕设置" aria-label="AI 弹幕设置">${icon('sliders', 17)}</button>
+    </div>
   </div>
-  <div class="card dm-panel" id="dm-panel" hidden></div>
+  <div class="card dm-panel" id="dm-panel" aria-label="弹幕设置" hidden></div>
+  <div class="card dm-panel" id="ai-dm-panel" aria-label="AI 弹幕设置" hidden></div>
   <p id="dm-status" class="dm-status text-muted" role="status" aria-live="polite"></p>
+  <p id="ai-dm-status" class="dm-status ai-dm-status" role="status" aria-live="polite" hidden></p>
   <div class="resume-bar" id="resume-bar" role="status" hidden>
     ${icon('clock', 16)}<span class="resume-text"></span>
     <button type="button" class="pill-btn pill-btn-sm resume-restart">从头播放</button>
@@ -514,8 +496,8 @@ function playPage(d) {
   </div>
   <p id="player-status" class="text-muted" role="status" aria-live="polite"></p>
   </div>
-  ${companionPanel()}
   </div>
+  ${keyDialog()}
   <div class="row">
     <div class="col-xs-12 col-md-8">
       <div class="play-head">
@@ -580,7 +562,7 @@ function playPage(d) {
       type: d.isTv ? (d.genres.includes('真人秀') ? 'show' : 'tv') : 'movie',
       genres: d.genres, countries: d.countries, people: [...d.directors.slice(0, 1), ...d.actors.slice(0, 3)], year: d.year,
     },
-    // AI 陪看用的影片资料
+    // AI 弹幕用的影片资料
     info: {
       originalTitle: d.originalTitle, aka: d.aka.slice(0, 3), isTv: d.isTv, genres: d.genres, countries: d.countries,
       directors: d.directors.slice(0, 3), actors: d.actors.slice(0, 8), durations: d.durations, episodes: d.episodes,
@@ -591,7 +573,7 @@ function playPage(d) {
     title: `${d.title}-在线播放`,
     description: d.intro.slice(0, 120),
     body,
-    scripts: `<script src="/resources/vendor/hls.min.js"></script><script src="/resources/player.js?v=8"></script><script src="/resources/danmaku.js?v=5"></script><script src="/resources/companion.js?v=4"></script>${REC_SCRIPTS}<script>initPlay(${JSON.stringify(record).replace(/</g, '\\u003c')});</script>`,
+    scripts: `<script src="/resources/vendor/hls.min.js"></script><script src="/resources/player.js?v=8"></script><script src="/resources/danmaku.js?v=6"></script><script src="/resources/ai-danmaku-core.js?v=1"></script><script src="/resources/ai-danmaku.js?v=1"></script>${REC_SCRIPTS}<script>initPlay(${JSON.stringify(record).replace(/</g, '\\u003c')});</script>`,
   });
 }
 
@@ -719,7 +701,7 @@ function authPage({ title, action, sub, fields, error, button, foot }) {
   <title>${esc(title)}-${esc(SITE_NAME)}</title>
   <link rel="icon" href="/resources/logo.svg">
   ${THEME_SCRIPT}
-  <link rel="stylesheet" href="/resources/common.css?v=20">
+  <link rel="stylesheet" href="/resources/common.css?v=21">
   <style>
     body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; margin: 0; }
     .login-card { width: 100%; max-width: 360px; padding: 36px 28px 28px; text-align: center; }
@@ -847,7 +829,7 @@ function adminPage({ me, users, admins, invites, usage, playLimit, aiUsage = {},
       <thead><tr><th>账号</th><th>来源</th><th>24 小时打开影片</th><th>24 小时 AI 次数</th><th>用过的 IP</th><th>最近访问</th><th></th></tr></thead>
       <tbody>${userRows}</tbody>
     </table></div>
-    <p class="hint">每个账号 24 小时内最多打开 ${playLimit} 部不同的影片，超过会被拦下并标红；用过的 IP 很多说明账号可能被转借。用量统计在服务重启后清零。${aiOn ? `本站自带 AI 已开启：每个账号每天最多 ${aiLimit} 次 AI 选片 / 陪看，费用计入服务器上配置的 Claude API Key。` : '本站自带 AI 未开启（服务器上没有配置 Claude API Key），用户需要填自己的 Key。'}</p>
+    <p class="hint">每个账号 24 小时内最多打开 ${playLimit} 部不同的影片，超过会被拦下并标红；用过的 IP 很多说明账号可能被转借。用量统计在服务重启后清零。${aiOn ? `本站自带 AI 已开启：每个账号每天最多 ${aiLimit} 次 AI 选片 / AI 弹幕（看片时每两分钟算一次），费用计入服务器上配置的 Claude API Key。` : '本站自带 AI 未开启（服务器上没有配置 Claude API Key），用户需要填自己的 Key。'}</p>
   </div>
 </div>`;
   const scripts = `<script>document.addEventListener('submit',function(e){var m=e.target.getAttribute('data-confirm');if(m&&!confirm(m))e.preventDefault()});</script>`;
