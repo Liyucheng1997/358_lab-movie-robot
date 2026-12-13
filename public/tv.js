@@ -357,6 +357,9 @@
     status('');
   });
 
+  // 点画面、按回车暂停 / 继续（public/common.js）
+  window.bindPlayToggle(video);
+
   // 原生控件的全屏只放大 <video>，字幕层会被挡住；支持元素全屏的浏览器改为让外层容器全屏
   var wrap = video.closest('.tv-wrap');
   if (wrap.requestFullscreen) {

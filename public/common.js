@@ -215,6 +215,56 @@
     });
   })();
 
+  // ---------- 播放器：点画面、按回车暂停 / 继续 ----------
+  // 原生控件只有左下角的小按钮能暂停。电影播放页和电视直播页共用。
+  // 点控件条（进度、音量、菜单）时 Chrome 不会把点击事件发给页面；Firefox、Safari 会发，所以画面底部这一条不算。
+  var CONTROL_STRIP = 48;
+  window.bindPlayToggle = function (video) {
+    var wrap = video.parentElement;
+    function toggle() {
+      if (video.networkState === 0) return; // 还没有选线路 / 频道
+      if (video.paused || video.ended) video.play().catch(function () {});
+      else video.pause();
+    }
+
+    var down = null; // 按下那一刻的状态
+    video.addEventListener('pointerdown', function (e) { down = { touch: e.pointerType === 'touch', paused: video.paused }; });
+    video.addEventListener('click', function (e) {
+      var d = down;
+      down = null;
+      if (e.button !== 0 || e.defaultPrevented) return;
+      // 触屏上点一下是呼出控件，不当成暂停
+      if (e.pointerType === 'touch' || (d && d.touch)) return;
+      // 浏览器自己已经切换过了（比如点的是它自带的大播放按钮）
+      if (d && d.paused !== video.paused) return;
+      if (e.offsetY > video.clientHeight - CONTROL_STRIP) return;
+      e.preventDefault(); // Firefox 自带「点画面暂停」，看到这里处理过了就不会再切一次
+      toggle();
+    });
+
+    // 用鼠标点过播放器上的按钮（全屏、AI 弹幕）后把焦点还给画面，不然接下来按回车是再按一次那个按钮
+    wrap.addEventListener('click', function (e) {
+      if (e.detail > 0 && e.target.closest && e.target.closest('button')) video.focus({ preventScroll: true });
+    });
+
+    window.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.repeat || e.isComposing) return;
+      if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+      if (document.querySelector('dialog[open]')) return;
+      var t = e.target;
+      // 焦点在播放器上、页面空白处才接管；全屏时焦点在别处也接管，但按钮、输入框、链接照常用回车
+      if (t !== video && t !== document.body && t !== document.documentElement) {
+        var full = document.fullscreenElement;
+        if (!(full && full.contains(video))) return;
+        if (t && t.closest && t.closest('a, button, input, textarea, select, summary, [contenteditable], [role=button]')) return;
+      }
+      if (video.networkState === 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      toggle();
+    }, true);
+  };
+
   window.fillSearch = function (q) {
     document.querySelectorAll('input[name=q]').forEach(function (i) { i.value = q; });
   };

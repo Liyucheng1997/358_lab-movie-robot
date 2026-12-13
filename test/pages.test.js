@@ -75,7 +75,7 @@ test('电视直播页：导航有入口，静态版播放列表和数据走仓�
   assert.ok(page.includes('id="tv-video"') && page.includes('id="tv-grid"'));
   const html = staticHTML(page, '2026-11-07');
   assert.ok(html.includes(`href="${base}tv/playlist.m3u"`));
-  assert.ok(html.includes(`src="${base}resources/tv.js?v=3"`));
+  assert.ok(html.includes(`src="${base}resources/tv.js?v=4"`));
 });
 
 test('电视直播页：有字幕开关、字幕层和 API Key 弹窗，字幕脚本按模块加载', () => {

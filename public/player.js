@@ -204,6 +204,9 @@
     video.addEventListener('ended', function () { saveProgress(true); });
     document.addEventListener('visibilitychange', function () { if (document.hidden) saveProgress(true); });
 
+    // 点画面、按回车暂停 / 继续（public/common.js）
+    window.bindPlayToggle(video);
+
     // ---------- 快进快退 ----------
     // 原生控件按方向键一次跳的幅度由浏览器决定（长片会跳一分多钟），统一改成每次 30 秒
     function seekBy(delta) {

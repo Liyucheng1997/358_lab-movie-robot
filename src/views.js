@@ -139,7 +139,7 @@ ${topbar(active, isIndex)}
 ${isIndex ? hero() : ''}
 ${body}
 ${bottomNav(active)}
-<script src="/resources/common.js?v=10"></script>
+<script src="/resources/common.js?v=11"></script>
 ${scripts}
 </body>
 </html>`;
@@ -573,7 +573,7 @@ function playPage(d) {
     title: `${d.title}-在线播放`,
     description: d.intro.slice(0, 120),
     body,
-    scripts: `<script src="/resources/vendor/hls.min.js"></script><script src="/resources/player.js?v=8"></script><script src="/resources/danmaku.js?v=6"></script><script src="/resources/ai-danmaku-core.js?v=1"></script><script src="/resources/ai-danmaku.js?v=1"></script>${REC_SCRIPTS}<script>initPlay(${JSON.stringify(record).replace(/</g, '\\u003c')});</script>`,
+    scripts: `<script src="/resources/vendor/hls.min.js"></script><script src="/resources/player.js?v=9"></script><script src="/resources/danmaku.js?v=6"></script><script src="/resources/ai-danmaku-core.js?v=1"></script><script src="/resources/ai-danmaku.js?v=1"></script>${REC_SCRIPTS}<script>initPlay(${JSON.stringify(record).replace(/</g, '\\u003c')});</script>`,
   });
 }
 
@@ -660,7 +660,7 @@ function tvPage() {
 ${keyDialog()}`;
   return layout({
     title: '电视直播', body, active: 'live', description: '各国电视频道在线直播，每 6 小时自动检测可用的公开直播源',
-    scripts: '<script src="/resources/vendor/hls.min.js"></script><script src="/resources/tv.js?v=3"></script><script type="module" src="/resources/tv-subs.js?v=6"></script>',
+    scripts: '<script src="/resources/vendor/hls.min.js"></script><script src="/resources/tv.js?v=4"></script><script type="module" src="/resources/tv-subs.js?v=6"></script>',
   });
 }
 
